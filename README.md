@@ -259,9 +259,9 @@ The footer is intentionally minimal: one short paragraph, one row of links, the 
 
 The four PDFs in `docs/` open in a full-screen reader on top of the home page (no page change, only the viewer is shown). The home-page chips are normal links to the PDF with `data-pdf="<key>"` (keys: `syllabus-2024`, `handbook-2024`, `syllabus-2026`, `handbook-2026`); `js/pdf-viewer.js` intercepts the click. Close with the X button, Esc or the browser/Android Back button. `index.html#pdf=<key>` deep-links straight into a document. With JavaScript off, or on Ctrl/Cmd/middle-click, the link simply opens the PDF.
 
-It renders with a vendored copy of pdf.js 3.11.174 (`js/vendor/pdfjs/`, Apache-2.0), loaded together with `css/pdf-viewer.css` only the first time a document is opened, so the home page stays light. It works the same on desktop and mobile, where many browsers (e.g. Android Chrome) have no built-in PDF viewer.
+**Structure (kept light on purpose).** Only the small loader `js/pdf-viewer.js` (about 2 KB gzipped) ships with the home page. On first open it loads, in parallel, `css/pdf-viewer.css`, the vendored pdf.js 3.11.174 (`js/vendor/pdfjs/`, Apache-2.0), the reader itself (`js/pdf-viewer-core.js`) **and the PDF**, so the download starts while the scripts are still loading. Hovering/touching a chip pre-warms the cache (skipped when the browser says Save-Data). Pages render nearest-first, thumbnails fill in only while the reader is idle.
 
-Features: select/copy text, search with highlights (match case, whole words, next/previous), contents sidebar (when the PDF has one) and page thumbnails, clickable links, zoom (steps, fit width, fit page, Ctrl+wheel, pinch), rotate, night reading, browser fullscreen, jump to page, remembers the last page, Download. Opens at Fit page by default. Shortcuts: Ctrl/Cmd+F find, F3 next match, Ctrl/Cmd +/-/0 zoom (0 = fit page), Home/End, Left/Right arrows, Esc. If pdf.js cannot load, the layer falls back to plain Open / Download links.
+**Features** (Firefox-style): compact toolbar; sidebar with Contents and Pages thumbnails; zoom (steps, fit width, fit page, Ctrl+wheel, pinch, double-tap) where the spot under your fingers/cursor stays put; rotate clockwise/counterclockwise (`r` / `Shift+R`); go to first/last page; text-selection (`s`) and hand (`h`) tools; search; night reading; fullscreen; remembers the last page. Annotation bar (pen icon): highlight (select text), draw, text, eraser, colors, sizes, undo/redo (Ctrl+Z / Ctrl+Shift+Z). Annotations are saved **in this browser only** (`localStorage`, key `mca-pdf-annots:<doc>`) and are an overlay: the PDF file is never modified and they don't appear in "Download".
 
 To add or rename a PDF, edit the `DOCS` map at the top of `js/pdf-viewer.js`, run `npm run build`, and give the link `data-pdf="<new key>"`.
 
@@ -361,7 +361,8 @@ rvce-mca-grade-calculator/
 │   ├── splash.js                             Splash/loading screen functionality
 │   ├── icons.js                              Shared inline-SVG icon definitions
 │   ├── faqContent.js                         FAQ questions and answers
-│   ├── pdf-viewer.js                         Full-screen PDF reader for the syllabus and handbook links (pdf.js)
+│   ├── pdf-viewer.js                         Tiny loader for the full-screen PDF reader (click handling, history, parallel loading)
+│   ├── pdf-viewer-core.js                    The PDF reader itself (UI, rendering, annotations); loaded on first open
 │   ├── site.js                               Shared header, footer, breadcrumb and URL helpers
 │   ├── vendor/pdfjs/                         Vendored pdf.js 3.11.174 (Apache-2.0), loaded only when a PDF is opened
 │   │
