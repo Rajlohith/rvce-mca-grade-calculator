@@ -1,7 +1,7 @@
 # ---- Stage 1: build ------------------------------------------------------
 # Regenerates css/app.css and every js/**/*.min.js from the sources, so the
 # image can never ship stale minified files if `npm run build` was forgotten.
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
