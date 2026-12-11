@@ -1,0 +1,26 @@
+# Keeps GitHub Actions, the one npm dev dependency (Terser) and the Docker base
+# images up to date. After merging a Terser bump, run `npm run build` and commit
+# the regenerated *.min.js files so the repository matches what is deployed.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "build"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "docker"

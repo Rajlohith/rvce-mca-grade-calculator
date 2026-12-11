@@ -63,8 +63,8 @@ window.MCA.DATA = {
         "aggregateFloorPct": 50
       },
       "theory-lab": {
-        "theoryQuizTestFloorPct": 40,
-        "theoryCieFloorPct": 40,
+        "theoryQuizTestFloorPct": 50,
+        "theoryCieFloorPct": 50,
         "labCieFloorPct": 50,
         "totalCieFloorPct": 50,
         "theorySeeFloorPct": 40,

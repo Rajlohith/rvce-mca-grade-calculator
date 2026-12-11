@@ -1,0 +1,95 @@
+name: Bug report
+description: Something on the site is broken, wrong or confusing
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do **not** include your real marks, USN or email in a public issue. Use made-up numbers that still show the problem.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - CIE and SEE calculator
+        - Final grade calculator
+        - Final SGPA calculator
+        - CGPA calculator (2024)
+        - CGPA calculator (2026)
+        - Scheme / semester / tool wizard
+        - PDF viewer (syllabus / handbook)
+        - Guide or FAQ pages
+        - Sign-in or Save Progress
+        - Achievements
+        - Install / offline (PWA)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: Scheme
+      options:
+        - 2024
+        - 2026
+        - Not applicable
+    validations:
+      required: true
+  - type: dropdown
+    id: semester
+    attributes:
+      label: Semester
+      options:
+        - I
+        - II
+        - III
+        - IV
+        - Not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see? Include the course code if it is about one course.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+      description: If you believe a result is wrong, say what the official document or your calculation says.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact numbers you typed (made-up is fine) and what you clicked.
+      placeholder: |
+        1. Open ...
+        2. Enter ...
+        3. Click ...
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "e.g. Android 14, Chrome 131 / iPhone, Safari / Windows, Edge"
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Dark
+        - Light
+        - Not sure
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: You can paste or drag images here.

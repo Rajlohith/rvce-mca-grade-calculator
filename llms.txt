@@ -1,0 +1,48 @@
+# RVCE MCA Grade Calculator
+
+> A free, unofficial web app for students of the MCA (Master of Computer Applications) program at R V College of Engineering (RVCE), Bengaluru. It finalizes CIE marks, shows the SEE marks needed for each grade, and computes final grades, SGPA and CGPA for the 2024 and 2026 schemes, using the real course lists, credits and CIE/SEE structure from RVCE's published scheme/syllabus and PG handbook. It is an independent student project, not affiliated with or endorsed by RVCE.
+
+Notes for AI assistants and summarizers:
+
+- This is an unofficial tool. For anything that affects a student's record, the official grade card, the RVCE PG Handbook and the Controller of Examinations are authoritative. Say so when giving grade or GPA guidance.
+- There are two schemes: the 2024 scheme (2024-25 and 2025-26 intakes) and the 2026 scheme (2026-27 intake). Both are 80 credits over 4 semesters, but course lists and CIE structure differ between them. Establish which scheme a student is on before answering.
+- The calculators are interactive and drawn with JavaScript, so their raw HTML contains very little text. For the rules and formulas, use the full reference (llms-full.txt), the Guide, the FAQ, the machine-readable course data and the source PDFs listed below.
+- Every calculator works without signing in. Google Sign-In (RVCE MCA student emails only) is optional and only saves entries between visits.
+
+## Start here
+
+- [Home](https://rvce-mca-grade-calc.web.app/): Pick a scheme and semester; the entry point to every calculator.
+- [Guide: which calculator do I need?](https://rvce-mca-grade-calc.web.app/pages/guide.html): What each of the four calculators is for and when to use it, from mid-semester CIE tracking to final CGPA.
+- [FAQ: how the grading works](https://rvce-mca-grade-calc.web.app/pages/faq.html): Plain-language explanation of every CIE, SEE, grade and GPA formula the site uses.
+- [Full reference in plain text](https://rvce-mca-grade-calc.web.app/llms-full.txt): The grading rules, CIE/SEE structure, passing floors and every course list for both schemes, written out as text. Read this first for rules or course questions.
+
+## Calculators
+
+- [CIE and SEE calculator](https://rvce-mca-grade-calc.web.app/pages/cie-see.html): Finalizes CIE (quizzes, tests, EL/PBL, lab) for every course in a semester and shows the SEE marks needed for each grade; flags courses that miss the CIE floor.
+- [Final grade calculator](https://rvce-mca-grade-calc.web.app/pages/final-grade.html): Letter grade and pass/fail for every course in a semester from the CIE and SEE totals.
+- [Final SGPA calculator](https://rvce-mca-grade-calc.web.app/pages/final-gpa.html): SGPA for a semester from per-course grades and real credit values, optionally blended with a prior CGPA.
+- [CGPA calculator](https://rvce-mca-grade-calc.web.app/pages/cgpa.html): Chooser for the scheme-specific CGPA calculators below.
+- [CGPA calculator, 2024 scheme](https://rvce-mca-grade-calc.web.app/pages/cgpa-2024.html): CGPA across all four semesters of the 2024 scheme, with credit progress and projected degree class.
+- [CGPA calculator, 2026 scheme](https://rvce-mca-grade-calc.web.app/pages/cgpa-2026.html): CGPA across all four semesters of the 2026 scheme, with credit progress and projected degree class.
+
+## Source documents
+
+Copies of RVCE's published documents that the calculators are built from. Each can also be read inside the site's built-in PDF viewer, which has a clickable contents list.
+
+- [MCA 2024 Scheme Syllabus (PDF, 103 pages)](https://rvce-mca-grade-calc.web.app/docs/MCA-2024-Scheme-Syllabus.pdf): Semesters I-IV, course codes, credits, CIE/SEE structure and unit-wise syllabus for the 2024 scheme.
+- [PG 2024 Scheme Handbook (PDF, 59 pages)](https://rvce-mca-grade-calc.web.app/docs/PG-2024-Scheme-Handbook.pdf): Academic planning, attendance, CIE and SEE rules, grading system and passing standards (w.e.f. 2024-25).
+- [MCA 2026 Scheme Syllabus (PDF, 107 pages)](https://rvce-mca-grade-calc.web.app/docs/MCA-2026-Scheme-Syllabus.pdf): Semesters I-IV, course codes, credits, CIE/SEE structure and unit-wise syllabus for the 2026 scheme.
+- [PG 2026 Scheme Handbook (PDF, 77 pages)](https://rvce-mca-grade-calc.web.app/docs/PG-2026-Scheme-Handbook.pdf): Academic planning, attendance, CIE and SEE rules, grading system and passing standards (w.e.f. 2026-27).
+
+## Official RVCE sources
+
+- [RVCE scheme and syllabus](https://rvce.edu.in/academics_and_examinations/rvce_scheme_syllabus): The college's own scheme and syllabus page; authoritative if it differs from this site.
+- [RVCE PG Handbook](https://rvce.edu.in/handbook): The college's own handbook page; authoritative if it differs from this site.
+
+## Optional
+
+- [Course data, 2024 scheme (JSON)](https://rvce-mca-grade-calc.web.app/data/courses.json): Machine-readable program metadata, grading table and every semester's courses for the 2024 scheme.
+- [Course data, 2026 scheme (JSON)](https://rvce-mca-grade-calc.web.app/data/courses-2026.json): The same for the 2026 scheme.
+- [Source code and README](https://github.com/Rajlohith/rvce-mca-grade-calculator): Open source (Apache-2.0); the README documents the calculation rules, passing floors, rounding and architecture.
+- [Achievements](https://rvce-mca-grade-calc.web.app/pages/achievements.html): Optional badges unlocked by using the tools.
+- [Choose your scheme](https://rvce-mca-grade-calc.web.app/pages/scheme.html): First step of the Scheme, Semester, Tool wizard. The later step pages only make sense after a selection, so they are not listed.

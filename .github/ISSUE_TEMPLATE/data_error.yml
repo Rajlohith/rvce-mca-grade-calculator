@@ -1,0 +1,83 @@
+name: Course data error
+description: A course, credit value, L-T-P, mark split or elective is wrong or missing
+title: "[Data] "
+labels: ["data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Course data is fixed on purpose and always traced back to the official documents, so a correction needs a source. Please check the official RVCE scheme/syllabus or PG Handbook before submitting.
+        Official sources: [scheme and syllabus](https://rvce.edu.in/academics_and_examinations/rvce_scheme_syllabus), [PG Handbook](https://rvce.edu.in/handbook).
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: Scheme
+      options:
+        - 2024
+        - 2026
+    validations:
+      required: true
+  - type: dropdown
+    id: semester
+    attributes:
+      label: Semester
+      options:
+        - I
+        - II
+        - III
+        - IV
+    validations:
+      required: true
+  - type: input
+    id: course
+    attributes:
+      label: Course code and title
+      placeholder: "e.g. MCA112IA Web Application Development"
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: What is wrong?
+      options:
+        - Credits
+        - Course title
+        - L-T-P
+        - CIE maximum marks
+        - SEE maximum marks
+        - Course type or CIE structure
+        - Elective option missing or wrong
+        - Course is missing
+        - A grading rule or passing floor
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: site-value
+    attributes:
+      label: What the site shows
+    validations:
+      required: true
+  - type: textarea
+    id: correct-value
+    attributes:
+      label: What it should be
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source (document and page)
+      description: The official document name and its page number. In the site's syllabus PDFs, PDF page = printed page + 13.
+      placeholder: "e.g. MCA 2026 Scheme and Syllabus, printed page 23"
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before submitting
+      options:
+        - label: I compared this with the official RVCE document, not only with another student's notes.
+          required: true
+        - label: I have not included anyone's personal marks, USN or email.
+          required: true

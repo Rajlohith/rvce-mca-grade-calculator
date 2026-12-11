@@ -43,8 +43,8 @@
   };
   var DOCS_DIR = 'docs/';
   var VENDOR = 'js/vendor/pdfjs/';
-  var CSS_URL = 'css/pdf-viewer.css?v=2026112001';
-  var CORE_URL = 'js/pdf-viewer-core.min.js?v=2026112001';
+  var CSS_URL = 'css/pdf-viewer.css?v=2026120602';
+  var CORE_URL = 'js/pdf-viewer-core.min.js?v=2026120602';
   var LIB_URL = VENDOR + 'pdf.min.js?v=2026111501';
   var WORKER_URL = VENDOR + 'pdf.worker.min.js?v=2026111501';
 

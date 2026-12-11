@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/Rajlohith/rvce-mca-grade-calculator/security/advisories/new
+    about: Please do not open a public issue for security problems. Report them privately here.
+  - name: Question about your official grade card or results
+    url: https://rvce.edu.in/handbook
+    about: This site is unofficial and cannot see official records. Check the official PG Handbook or contact RVCE.

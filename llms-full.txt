@@ -1,0 +1,248 @@
+# RVCE MCA Grade Calculator - full reference
+
+> A free, unofficial web app for students of the MCA (Master of Computer Applications) program at R V College of Engineering (RVCE), Bengaluru. This file is the long form of llms.txt: it holds the grading rules, the CIE/SEE structure and every course list the site uses, in plain text, because the calculator pages themselves are drawn with JavaScript and contain very little text in their raw HTML. Short index: https://rvce-mca-grade-calc.web.app/llms.txt
+
+## 1. Read this first
+
+- This site is an independent student project. It is not affiliated with or endorsed by RVCE. The official grade card, the RVCE PG Handbook and the Controller of Examinations are authoritative; if anything here differs from them, they win. Tell students to verify anything that affects their record.
+- There are two schemes and they are calculated by separate code paths:
+  - 2024 scheme: intakes 2024-25 and 2025-26. 80 credits, 4 semesters. Handbook w.e.f. 2024-25.
+  - 2026 scheme: intake 2026-27. 80 credits, 4 semesters. Handbook w.e.f. 2026-27.
+  Course lists, credits and the CIE structure differ. Always establish the student's scheme before giving numbers.
+- Course data is fixed, not typed in. Course names, credits and CIE/SEE structure come from the published scheme documents (see section 9); the site has no custom-course entry on purpose.
+- Every calculator works without signing in. Google Sign-In is optional and only saves entries between visits.
+
+## 2. Glossary
+
+- CIE: Continuous Internal Evaluation. Marks earned during the semester (quizzes, tests, EL/PBL, lab).
+- SEE: Semester End Examination. The university-conducted end-of-semester exam.
+- EL: Experiential Learning, the theory-side component of CIE in the 2024 scheme (out of 40 for 100-mark theory CIE).
+- PBL: Project Based Learning. In Semesters II and III of the 2024 scheme the department uses PBL in the place of EL, at the same 40-mark weight. (The PBL label is not in the published handbook table.)
+- SGPA: Semester Grade Point Average. CGPA: Cumulative Grade Point Average across semesters.
+- DX (also written NSSR / NSAR in the handbook): Not Satisfied Sessional Requirement. A course whose CIE misses its floor; the student is not eligible to sit the SEE.
+- Transitional grades: W, I, X, DX, AB. These are left out of the SGPA calculation rather than counted as zero.
+- Course type words used below: "theory", "theory + integrated lab", "lab / practice", "project", "internship", "online NPTEL course", "seminar".
+
+## 3. Using the site (page flow and links)
+
+The site is a set of static HTML pages with no client-side router. The student's place in the wizard is carried in the query string, for example ?scheme=2024&semester=I, so a bookmarked or shared link works on its own. An invalid or missing parameter redirects back to scheme selection.
+
+Flow: Home -> Choose scheme -> Choose semester (Year 1 / Year 2 groups) -> Choose tool -> calculator. The CGPA calculator, Guide, FAQ and Achievements are reachable directly from the home page.
+
+- Home: https://rvce-mca-grade-calc.web.app/
+- Guide (which calculator do I need?): https://rvce-mca-grade-calc.web.app/pages/guide.html
+- FAQ (how the grading works): https://rvce-mca-grade-calc.web.app/pages/faq.html
+- Choose scheme (wizard step 1): https://rvce-mca-grade-calc.web.app/pages/scheme.html
+- CIE and SEE calculator: https://rvce-mca-grade-calc.web.app/pages/cie-see.html
+- Final grade calculator: https://rvce-mca-grade-calc.web.app/pages/final-grade.html
+- Final SGPA calculator: https://rvce-mca-grade-calc.web.app/pages/final-gpa.html
+- CGPA calculator (scheme chooser): https://rvce-mca-grade-calc.web.app/pages/cgpa.html
+- CGPA calculator, 2024 scheme: https://rvce-mca-grade-calc.web.app/pages/cgpa-2024.html
+- CGPA calculator, 2026 scheme: https://rvce-mca-grade-calc.web.app/pages/cgpa-2026.html
+- Achievements: https://rvce-mca-grade-calc.web.app/pages/achievements.html
+
+## 4. The four calculators
+
+| Tool | Needs | Returns |
+| --- | --- | --- |
+| CIE and SEE calculator | Quiz I-III, Test I-III, EL/PBL and lab marks for each course | Finalized CIE per course, plus the SEE marks needed for every passing grade (O down to C) at once |
+| Final grade calculator | Finalized CIE total and SEE total per course | Letter grade, grade point, pass/fail against the passing conditions |
+| Final SGPA calculator | A grade for every course in the semester | SGPA, plus an optional blend with an earlier CGPA and credit total |
+| CGPA calculator | SGPA for each completed semester | CGPA, progress toward the 80-credit total, projected degree class |
+
+Behaviours worth knowing:
+- Each course is its own card; calculating one never affects another.
+- A course card shows no result until every relevant field is filled in. Fields clamp to their maximum, with an inline warning.
+- CIE and SEE tool: once a course's CIE is calculated, a "SEE Marks Required" button opens a popup listing the SEE score needed for each passing grade. For theory + lab courses a Lab SEE can be fixed to see the Theory SEE needed around it. A course that misses its CIE floor shows "Grade: DX (NSSR)" and its SEE button stays locked ("Not Eligible for SEE (DX)").
+- The Technical Seminar (2024 scheme, Semester IV) has no quiz/test/lab: it is scored as Project Phase 1 (out of 50) plus Project Phase 2 (out of 50) and has no SEE Marks Required button. On the Final Grade page its two inputs are relabeled Project Phase 1 and Project Phase 2.
+- Project, internship and NPTEL courses have nothing to finalize; they appear in the SGPA table and the CGPA calculator, where their grade is picked directly.
+- CGPA calculator extras: "Beat Yourself" (set a target CGPA and target semester; see the average SGPA needed across the remaining semesters) and "MCA Journey" (a four-node timeline of SGPA/CGPA progress, with a projected CGPA for the target semester).
+
+## 5. Grading rules as the site implements them
+
+Grade bands (the same table in both schemes), by percentage of the aggregate (CIE + SEE):
+
+| Grade | Grade point | Minimum percentage |
+| --- | ---: | --- |
+| O | 10 | 90% and above |
+| A+ | 9 | 80% and above |
+| A | 8 | 70% and above |
+| B+ | 7 | 60% and above |
+| B | 6 | 55% and above |
+| C | 5 | 50% and above |
+| F | 0 | below 50% (fail) |
+
+Projected degree class on the CGPA calculator:
+- First Class with Distinction (FCD): CGPA 7.0 or above
+- First Class (FC): CGPA 6.0 or above
+- Second Class (SC): CGPA 5.0 or above
+
+SGPA is the credit-weighted average of grade points over the semester's courses, leaving out transitional grades. CGPA is the same weighting across all completed semesters (total program credits: 80).
+
+Rounding. RVCE's MCA department finalizes a course's CIE by rounding UP to the next whole mark, not to the nearest: a raw total of 135.1 and of 135.9 both finalize as 136, while 135.0 stays 135. The Quiz/Test/EL/Lab breakdown still shows exact decimals; the finalized total feeds every SEE requirement. The same ceiling convention is applied to the aggregate on the Final Grade calculator.
+
+SEE marks required for a grade: the aggregate needed for that grade minus the finalized CIE, but never less than the SEE floor for the course type.
+
+## 6. How CIE is built, by scheme
+
+Both schemes: quizzes and tests are entered as run, and only the best two of each three count.
+
+2024 scheme
+- Three quizzes out of 10 each: best two count (out of 20). Three tests out of 50 each: best two count, scaled down to 40. Quiz + Test = 60 in every semester.
+- Semester I, theory + lab: Experiential Learning (EL) out of 40 on the theory side, plus one combined Lab (record + test) mark out of 50. CIE out of 150.
+- Semesters II and III, theory + lab: PBL out of 40 takes the place of EL, plus a 50-mark Lab / Practical CIE. Also out of 150.
+- Theory-only courses: Quiz + Test (60) plus Experiential Learning (40) = CIE out of 100.
+- Semester IV Technical Seminar: Project Phase 1 (50) + Project Phase 2 (50).
+
+2026 scheme
+- One 10-mark quiz; tests best-2-of-3 reduced to 40; EL out of 50; and a 50-mark lab that includes a 10-mark PBL progress review.
+- AI Fundamentals is a 50 + 50 course: quiz scaled to 5, best 2 of 3 tests of 25 reduced to 20, EL 25.
+- Technical English and the Design Thinking Lab have their own 50-mark layouts.
+- Bridge Course Mathematics is intentionally not implemented.
+- Marking and minimum-pass details for the 2026 scheme have some ambiguity in the source documents; the calculators follow the site's reading of them.
+
+## 7. Passing conditions (CIE floors, SEE floors, DX)
+
+A course that misses its CIE floor is marked DX (NSSR) and cannot sit the SEE.
+
+2024 scheme CIE floors:
+
+| Course type | CIE floors |
+| --- | --- |
+| Theory only | Quiz + Test at least 30/60, and CIE at least 50/100 |
+| Theory + lab, Semester I (EL) | Theory Quiz + Test at least 30/60, theory CIE at least 50/100, Lab at least 25/50, combined at least 75/150 |
+| Theory + lab, Semesters II and III (PBL) | Quiz + Test at least 30/60, Quiz + Test + PBL at least 50/100, Lab at least 25/50, combined at least 75/150 |
+| Lab only | CIE at least 25/50 |
+| Technical Seminar | Combined phases at least 25/100 |
+
+2026 scheme uses the same 50 percent rule: for theory and theory + lab courses, Quiz + Test at least 25/50 and CIE at least 50/100; for AI Fundamentals, Quiz + Test at least 12.5/25 and CIE at least 25/50.
+
+SEE floors (both the SEE-required popup and the Final Grade calculator use these): theory at least 40/100; every theory + lab course at least 75/150 combined (50 percent), with the Lab SEE at least 25/50; lab-only at least 25/50, including the Design Thinking Lab. For a theory + lab course, a fixed Lab SEE below 25/50 makes the course unpassable whatever the theory SEE is, and the popup says so. The aggregate (CIE + SEE) must also be at least 50 percent to pass.
+
+## 8. Course lists
+
+Columns: L-T-P is lectures-tutorials-practicals per week. CIE and SEE are maximum marks. "Choose one" rows are professional elective groups: the group has one fixed CIE/SEE/credit structure and the student picks the elective title.
+
+Machine-readable versions: https://rvce-mca-grade-calc.web.app/data/courses.json (2024) and https://rvce-mca-grade-calc.web.app/data/courses-2026.json (2026). The "page" field in those files is the course's printed page number in the syllabus PDF. Note: the passingStandards block inside those JSON files lists the same pass floors as section 7 above (as percentages) for reference; the calculators themselves apply the rules in section 7.
+
+## 8a. 2024 scheme (80 credits)
+
+### Semester I (19 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MMA211TD | Discrete Mathematics and Probability Theory | 3-1-0 | 4 | Theory | 100 | 100 |  |
+| MCA112IA | Web Application Development | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA113IA | Object Oriented Programming using Java | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA114AX | Professional Elective Course (Group-A) | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 | Choose one: MCA114A1 Data Science; MCA114A2 Computer Networks Concepts. |
+| MCA415SL | Skill Lab | 0-0-2 | 2 | Lab / practice | 50 | 50 |  |
+| HSS116EL | Technical English | 0-0-1 | 1 | Lab / practice | 50 | 50 | Online |
+
+### Semester II (23 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MCA221IA | Mobile Application Development | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA222TB | Analysis and Design of Algorithms | 3-1-0 | 4 | Theory | 100 | 100 |  |
+| MCA223TB | Agile Software Development | 3-0-0 | 3 | Theory | 100 | 100 |  |
+| MCA224BX | Professional Elective Course (Group-B) | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 | Choose one: MCA224B1 Data Analytics; MCA224B2 Business Intelligence & Visualization; MCA224B3 Internet of Things Applications; MCA224B4 Cloud Computing. |
+| MCA225CX | Professional Elective Course (Group-C) | 3-1-0 | 4 | Theory | 100 | 100 | Choose one: MCA225C1 Cyber Security; MCA225C2 Gen-AI; MCA225C3 Extended Reality; MCA225C4 Software Testing. |
+| MIM426RT | Research Methodology (NPTEL) | 2-0-0 | 2 | Online NPTEL course | 0 | 100 | Online NPTEL course; SEE only, no CIE component. |
+| MCA427DL | Design Thinking Lab | 0-0-2 | 2 | Lab / practice | 50 | 50 |  |
+
+### Semester III (20 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MCA261IA | Full Stack Application Development | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA262IA | DevOps Automation | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA263DX | Professional Elective Course (Group-D) | 3-0-0 | 3 | Theory | 100 | 100 | Choose one: MCA263D1 Advanced IoT; MCA263D2 Deep Learning; MCA263D3 Advanced Computer Networks; MCA263D4 Principles of UI/UX Design. |
+| MCA461P | Minor Project | 0-0-3 | 3 | Project | 50 | 50 |  |
+| MCA462N | Internship | 0-0-6 | 6 | Internship | 100 | 100 | 6 weeks, between semester II and III. |
+
+### Semester IV (18 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MCA491P | Major Project | 0-0-14 | 14 | Project | 100 | 100 |  |
+| MCA492L | Technical Seminar | 0-0-1 | 1 | Seminar | 50 | 50 |  |
+| MCA293EX | Professional Elective Course (Group-E) | 3-0-0 | 3 | Theory | 100 | 100 | Choose one: MCA293E1 Digital Marketing; MCA293E2 AI in Practice; MCA293E3 IT Security; MCA293E4 Project Management. |
+
+## 8b. 2026 scheme (80 credits)
+
+### Semester I (19 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MMA211TD | Discrete Mathematics and Probability Theory | 3-1-0 | 4 | Theory | 100 | 100 |  |
+| MCA112IA | Web Application Development | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA117IA | Data Structures using Python | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA114AX | Professional Elective Course (Group-A) | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 | Choose one: MCA114A1 Data Science; MCA114A2 Computer Networks Concepts. |
+| MCA115TB | AI Fundamentals | 2-0-0 | 2 | Theory | 50 | 50 | 2-credit theory course: CIE and SEE are each out of 50. |
+| HSS116EL | Technical English | 0-0-1 | 1 | Lab / practice | 50 | 50 | Online |
+
+### Semester II (21 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MCA221IA | Mobile Application Development | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA222IA | Design and Analysis of Algorithms | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA223TB | Agile Software Development | 3-0-0 | 3 | Theory | 100 | 100 |  |
+| MCA224IA | Object Oriented Programming using Java with Spring Boot | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA225CX | Professional Elective Course (Group-C) | 3-0-0 | 3 | Theory | 100 | 100 | Choose one: MCA225C1 Cyber Security; MCA225C2 Gen-AI; MCA225C3 Extended Reality; MCA225C4 Software Testing. |
+| MIM426RT | Research Methodology (NPTEL) | 2-0-0 | 2 | Online NPTEL course | 0 | 100 | Online NPTEL course; SEE only, no CIE component. |
+| MCA427DI | Innovative Design Thinking Lab | 0-0-1 | 1 | Lab / practice | 50 | 50 |  |
+
+### Semester III (21 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MCA261IA | Full Stack Application Development | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA262IA | DevOps Automation | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 |  |
+| MCA233TB | AI Product & Project Management | 3-0-0 | 3 | Theory | 100 | 100 |  |
+| MCA234EX | Professional Elective Course (Group-E) | 3-0-1 | 4 | Theory + integrated lab | 150 | 150 | Choose one: MCA234EA Business Intelligence & Visualization Practices; MCA234EB Internet of Things; MCA234EC Cloud Computing Applications; MCA234ED Agentic AI (Industry Elective). |
+| MCA263DX | Professional Elective Course (Group-D) | 3-0-0 | 3 | Theory | 100 | 100 | Choose one: MCA263D2 Deep Learning; MCA263D3 Advanced Computer Networks; MCA263D4 Principles of UI/UX Design; MCA263D5 E-Marketing. |
+| MCA461P | Minor Project | 0-0-3 | 3 | Project | 100 | 100 | Course page lists CIE 100 / SEE 100; the Semester III credit table lists 50 / 50. Graded directly, not calculated here. |
+
+### Semester IV (19 credits)
+
+| Code | Course | L-T-P | Credits | Type | CIE | SEE | Notes |
+| --- | --- | --- | ---: | --- | ---: | ---: | --- |
+| MCA241FX | Professional Elective Course (MOOC) | 3-0-0 | 3 | Online NPTEL course | 100 | 100 | Online NPTEL/MOOC elective; evaluated by NPTEL, grade is picked directly. |
+| MCA442P | Major Project | 0-0-10 | 10 | Project | 100 | 100 |  |
+| MCA443N | Project Internship | 0-0-6 | 6 | Internship | 100 | 100 | 6 weeks full-time, after the II semester SEE and before the III semester starts; credits are counted in Semester IV. |
+
+## 9. Source documents
+
+The calculators are built from these RVCE documents. Copies are hosted on the site and can be read in its built-in PDF viewer, which has a clickable contents list for each one.
+
+- MCA 2024 Scheme Syllabus (103 pages): https://rvce-mca-grade-calc.web.app/docs/MCA-2024-Scheme-Syllabus.pdf
+- PG 2024 Scheme Handbook, Academic Planning, Assessment and Evaluation (59 pages, w.e.f. 2024-25): https://rvce-mca-grade-calc.web.app/docs/PG-2024-Scheme-Handbook.pdf
+- MCA 2026 Scheme Syllabus (107 pages): https://rvce-mca-grade-calc.web.app/docs/MCA-2026-Scheme-Syllabus.pdf
+- PG 2026 Scheme Handbook (77 pages, w.e.f. 2026-27): https://rvce-mca-grade-calc.web.app/docs/PG-2026-Scheme-Handbook.pdf
+
+Page numbers: in both syllabus PDFs, printed page 1 is PDF page 14 (PDF page = printed page + 13). In the 2024 handbook the printed and PDF page numbers match; in the 2026 handbook printed page 1 is PDF page 7.
+
+Official sources (authoritative):
+- RVCE scheme and syllabus: https://rvce.edu.in/academics_and_examinations/rvce_scheme_syllabus
+- RVCE PG Handbook: https://rvce.edu.in/handbook
+
+## 10. Accounts, saving and data
+
+- Save Progress and Achievements use Google Sign-In restricted to RVCE MCA student emails. Data is stored in Firestore in one document per student, readable and writable only by that student (enforced server-side).
+- Signed-out visitors get the full calculators; their entries are simply not saved between visits.
+- Firebase Analytics (Google Analytics 4) is loaded lazily after the first interaction and is never required for any calculator to work.
+- The site is installable (PWA) and previously visited pages work offline; sign-in and saving need a connection.
+
+## 11. Known limits
+
+- Unofficial: discrepancies with the official records are possible; the site takes no responsibility for them.
+- No custom course entry; corrections belong in the course data, reported through GitHub issues.
+- Bridge Course Mathematics (2026 scheme) is not calculated.
+- Results the site cannot compute (project, internship, NPTEL grades) are picked directly rather than derived.
+
+## 12. Project
+
+- Source code (Apache-2.0): https://github.com/Rajlohith/rvce-mca-grade-calculator
+- Report a wrong course, credit or mark: open a GitHub issue using the "Course data error" template.
+- Author: B R Lohith Raj, MCA student at RVCE.

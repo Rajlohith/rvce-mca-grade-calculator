@@ -5,7 +5,9 @@
 
    Features: selectable/copyable text, search with highlights, contents
    (outline) and page thumbnails (Firefox-style sidebar), clickable links,
-   zoom (steps, fit width, fit page, Ctrl+wheel, pinch, double-tap), rotate
+   single / two-page view, a draggable fast-scroll handle with a page pill
+   (like Chrome's mobile PDF viewer), zoom (steps, fit width, fit page,
+   Ctrl+wheel, pinch, double-tap), rotate
    clockwise / counterclockwise, go to first / last page, text-selection and
    hand tools, highlight / draw / text / eraser annotations (saved in this
    browser only), night reading, fullscreen, keyboard shortcuts, remembers the
@@ -33,6 +35,8 @@
   var MAX_CANVAS_PIXELS = 12e6;   // keeps phones from running out of memory
   var MAX_PARALLEL_RENDERS = 2;
   var THUMB_W = 104;              // keep in sync with --tw in css/pdf-viewer.css
+  var GAP = 10;                   // px between pages; keep in sync with .pdf-pages.is-spread gap in css/pdf-viewer.css
+  var SC_THUMB = 44;              // fast-scroll handle size; keep in sync with .pdf-scroll-thumb in css/pdf-viewer.css
   var INK_W = [0.0022, 0.0045, 0.009];          // stroke widths, in page-widths
   var TEXT_S = [0.017, 0.024, 0.034];           // text sizes, in page-widths
   var PALETTE = {
@@ -77,6 +81,9 @@
     moon: ic('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
     full: ic('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>'),
     dl: ic('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
+    single: ic('<rect x="6" y="3" width="12" height="18" rx="2"/>'),
+    spread: ic('<rect x="2.5" y="4" width="8.5" height="16" rx="1.5"/><rect x="13" y="4" width="8.5" height="16" rx="1.5"/>'),
+    updown: ic('<polyline points="7 9 12 4 17 9"/><polyline points="7 15 12 20 17 15"/>'),
     trash: ic('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>')
   };
   function btn(id, label, icon, attrs){
@@ -85,8 +92,8 @@
   function mi(id, label, icon, attrs){
     return '<button type="button" class="pdf-menu-item" id="pdf-' + id + '"' + (attrs || ' role="menuitem"') + '>' + icon + '<span>' + label + '</span></button>';
   }
-  function tool(id, label, icon){
-    return '<button type="button" class="pdf-btn pdf-tool" id="pdf-tool-' + id + '" data-tool="' + id + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' + icon + '</button>';
+  function tool(id, label, icon, short){
+    return '<button type="button" class="pdf-btn pdf-tool" id="pdf-tool-' + id + '" data-tool="' + id + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' + icon + '<span class="pdf-tool-l">' + short + '</span></button>';
   }
   function sz(i, d, label){
     return '<button type="button" class="pdf-size" data-size="' + i + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '"><i style="--d:' + d + 'px"></i></button>';
@@ -109,6 +116,8 @@
       '</div>' +
       '<div class="pdf-menu" id="pdf-menu" role="menu" hidden>' +
         '<div id="pdf-zoom-menu-slot"></div>' +
+        mi('view-single', 'Single page', IC.single, ' role="menuitemradio" aria-checked="true"') +
+        mi('view-spread', 'Two-page view', IC.spread, ' role="menuitemradio" aria-checked="false"') + '<hr>' +
         mi('first', 'Go to first page', IC.first) + mi('last', 'Go to last page', IC.last) + '<hr>' +
         mi('rotate-cw', 'Rotate clockwise', IC.cw) + mi('rotate-ccw', 'Rotate counterclockwise', IC.ccw) + '<hr>' +
         mi('tool-select', 'Text selection tool', IC.cursor, ' role="menuitemradio" aria-checked="true"') +
@@ -118,7 +127,7 @@
         mi('clear-annots', 'Clear annotations', IC.trash) +
       '</div>' +
       '<div class="pdf-annotbar" id="pdf-annotbar" role="toolbar" aria-label="Annotation tools" hidden>' +
-        '<div class="pdf-tb-group">' + tool('highlight', 'Highlight text', IC.highlight) + tool('draw', 'Draw', IC.pencil) + tool('text', 'Add text', IC.type) + tool('erase', 'Eraser (click an annotation)', IC.eraser) + '</div>' +
+        '<div class="pdf-tb-group">' + tool('highlight', 'Highlight text', IC.highlight, 'Highlight') + tool('draw', 'Draw', IC.pencil, 'Draw') + tool('text', 'Add text', IC.type, 'Text') + tool('erase', 'Eraser (click an annotation)', IC.eraser, 'Erase') + '</div>' +
         '<span class="pdf-sep" aria-hidden="true"></span>' +
         '<div class="pdf-swatches" id="pdf-swatches" role="group" aria-label="Color"></div>' +
         '<div class="pdf-sizes" id="pdf-sizes" role="group" aria-label="Size">' + sz(0, 4, 'Small') + sz(1, 8, 'Medium') + sz(2, 12, 'Large') + '</div>' +
@@ -146,6 +155,7 @@
         '</aside>' +
         '<div class="pdf-backdrop" id="pdf-backdrop" hidden></div>' +
         '<div class="pdf-stage" id="pdf-stage" tabindex="0" aria-label="Document pages"><div class="pdf-pages" id="pdf-pages"></div></div>' +
+        '<div class="pdf-scroller" id="pdf-scroller" aria-hidden="true" hidden><div class="pdf-scroll-handle" id="pdf-scroll-handle"><span class="pdf-scroll-pill" id="pdf-scroll-pill">1 / 1</span><div class="pdf-scroll-thumb" id="pdf-scroll-thumb">' + IC.updown + '</div></div></div>' +
         '<button type="button" class="pdf-hlpop" id="pdf-hlpop" hidden>' + IC.highlight + '<span>Highlight</span></button>' +
       '</div>' +
       '<div class="pdf-toast" id="pdf-toast" role="status" aria-live="polite" hidden></div>' +
@@ -176,7 +186,8 @@
      'annotbar','toolHighlight','toolDraw','toolText','toolErase','swatches','sizes','undo','redo','annotDone','hlpop',
      'findbar','findInput','findCase','findWord','findCount','findPrev','findNext','findClose',
      'progress','bar','status','body','sidebar','sidebarToggle','tabOutline','tabThumbs','panelOutline','panelThumbs',
-     'backdrop','stage','pages','error','toast'].forEach(function(n){
+     'backdrop','stage','pages','error','toast',
+     'viewSingle','viewSpread','scroller','scrollHandle','scrollThumb','scrollPill'].forEach(function(n){
       els[n] = root.querySelector('#pdf-' + n.replace(/[A-Z]/g, function(c){ return '-' + c.toLowerCase(); }));
     });
 
@@ -214,6 +225,7 @@
     var state = {
       pdf: null, count: 0,
       mode: 'page',             // 'page' (default) | 'width' | 'custom'
+      spread: false,            // two-page view: pages sit two per row; state.cssW is always ONE page's width
       zoom: 1, rotation: 0,
       cssW: 600, ratio: 1.414,
       recs: [], current: 1,
@@ -431,12 +443,16 @@
       var w = contentWidth();
       if(state.mode === 'page'){
         var r = (state.recs[state.current - 1] || { ratio: state.ratio }).ratio;
-        state.zoom = Math.min(1, contentHeight() / (w * r));
+        // one page fills the height; in two-page view a whole row of two pages does
+        var fit = state.spread ? (2 * contentHeight() / r + GAP) / w : contentHeight() / (w * r);
+        state.zoom = Math.min(1, fit);
       }else if(state.mode === 'width'){
         state.zoom = 1;
       }
-      state.cssW = Math.round(w * state.zoom);
-      els.pages.style.width = state.cssW + 'px';
+      var total = Math.round(w * state.zoom);
+      state.cssW = state.spread ? Math.max(40, Math.floor((total - GAP) / 2)) : total;
+      els.pages.style.width = (state.spread ? state.cssW * 2 + GAP : total) + 'px';
+      els.pages.style.setProperty('--col', state.cssW + 'px');
       state.recs.forEach(function(rec){
         rec.el.style.height = Math.round(state.cssW * rec.ratio) + 'px';
         if(rec.annot) layoutAnnot(rec);
@@ -549,6 +565,10 @@
       var n = lo + 1;
       // at the very bottom the last page counts as current even if it is too short to reach the top
       if(els.stage.scrollTop + els.stage.clientHeight >= els.stage.scrollHeight - 2 && els.stage.scrollTop > 0) n = recs.length;
+      if(state.spread){
+        if(n % 2 === 0) n--;                                 // a row is named after its left page
+        if(state.current === n + 1 && state.current <= recs.length) n = state.current;   // keep a right page the reader jumped to
+      }
       if(n !== state.current){
         state.current = n;
         markThumb();
@@ -556,10 +576,16 @@
         saveTimer = setTimeout(function(){ store(pageKey, String(state.current)); }, 400);
       }
       if(document.activeElement !== els.page) els.page.value = n;
-      els.prev.disabled = n <= 1;
-      els.next.disabled = n >= state.count;
+      syncNav(n);
+      updateScroller();
     }
+    function syncNav(n){
+      els.prev.disabled = n <= 1;
+      els.next.disabled = (state.spread ? Math.min(n + 1, state.count) : n) >= state.count;
+    }
+    function pageStep(){ return state.spread ? 2 : 1; }
     on(els.stage, 'scroll', function(){
+      pingScroller();
       if(!ticking){ ticking = true; window.requestAnimationFrame(updateCurrent); }
     }, { passive: true });
 
@@ -570,8 +596,7 @@
       els.stage.scrollTop = rec.el.offsetTop - 8;
       state.current = n;
       els.page.value = n;
-      els.prev.disabled = n <= 1;
-      els.next.disabled = n >= state.count;
+      syncNav(n);
       markThumb();
     }
 
@@ -773,8 +798,8 @@
     on(els.stage, 'click', function(e){ if(suppressClick){ e.preventDefault(); e.stopPropagation(); } }, true);
 
     /* ---------- page nav ---------- */
-    on(els.prev, 'click', function(){ goTo(state.current - 1); });
-    on(els.next, 'click', function(){ goTo(state.current + 1); });
+    on(els.prev, 'click', function(){ goTo(state.current - pageStep()); });
+    on(els.next, 'click', function(){ goTo(state.current + pageStep()); });
     on(els.page, 'change', function(){ goTo(parseInt(els.page.value, 10) || 1); });
     on(els.page, 'keydown', function(e){
       if(e.key === 'Enter'){ goTo(parseInt(els.page.value, 10) || 1); els.page.blur(); focusStage(); }
@@ -832,12 +857,34 @@
       if(isMobile()) setSidebar(false);
     });
 
+    /* The contents come from data/pdf-toc.json (built from each PDF's printed contents page by
+       scripts/pdf-toc.py): these PDFs have no usable bookmarks of their own. Only if that file has
+       no entry for this document (or can't be loaded) do we fall back to the PDF's own outline. */
+    function loadCuratedToc(){
+      if(!window.fetch) return Promise.resolve(null);
+      return fetch('data/pdf-toc.json').then(function(r){
+        return r.ok ? r.json() : null;
+      }).then(function(all){
+        var list = all && Object.prototype.hasOwnProperty.call(all, key) ? all[key] : null;
+        return Array.isArray(list) && list.length ? normToc(list) : null;
+      }).catch(function(){ return null; });
+    }
+    function normToc(list){
+      return list.map(function(n){
+        var o = { title: n.t, code: n.c || '', page: Math.min(Math.max(1, n.p | 0), state.count) };
+        if(n.k && n.k.length) o.items = normToc(n.k);
+        return o;
+      });
+    }
     function buildOutline(){
       outlineBuilt = true;
       els.panelOutline.textContent = 'Loading\u2026';
-      state.pdf.getOutline().then(function(items){
+      loadCuratedToc().then(function(toc){
+        if(toc) return { items: toc, curated: true };
+        return state.pdf.getOutline().then(function(items){ return { items: items, curated: false }; });
+      }).then(function(res){
         els.panelOutline.textContent = '';
-        if(!items || !items.length){
+        if(!res.items || !res.items.length){
           var p = document.createElement('p');
           p.className = 'pdf-side-empty';
           p.textContent = 'This document has no table of contents. Use the Pages tab or search instead.';
@@ -845,25 +892,26 @@
           if(store('mca-pdf-tab') === null) setTab('thumbs', false);   // nothing to show here, so open Pages
           return;
         }
-        els.panelOutline.appendChild(outlineList(items));
+        els.panelOutline.appendChild(outlineList(res.items, res.curated, true));
       }).catch(function(){
         els.panelOutline.textContent = 'Contents unavailable.';
       });
     }
-    function outlineList(items){
+    // curated: show everything open (the list is short and is the whole point); top: styles the first level
+    function outlineList(items, open, top){
       var ul = document.createElement('ul');
-      ul.className = 'pdf-ol';
+      ul.className = 'pdf-ol' + (top ? ' pdf-ol-top' : '');
       items.forEach(function(it){
         var li = document.createElement('li');
         var row = document.createElement('div');
         row.className = 'pdf-ol-row';
-        var kids = it.items && it.items.length ? outlineList(it.items) : null;
+        var kids = it.items && it.items.length ? outlineList(it.items, open, false) : null;
         if(kids){
-          kids.hidden = true;
+          kids.hidden = !open;
           var t = document.createElement('button');
-          t.type = 'button'; t.className = 'pdf-ol-toggle'; t.setAttribute('aria-expanded', 'false');
-          t.setAttribute('aria-label', 'Expand section');
-          t.textContent = '\u25B8';
+          t.type = 'button'; t.className = 'pdf-ol-toggle'; t.setAttribute('aria-expanded', open ? 'true' : 'false');
+          t.setAttribute('aria-label', 'Expand or collapse section');
+          t.textContent = open ? '\u25BE' : '\u25B8';
           t.addEventListener('click', function(){
             kids.hidden = !kids.hidden;
             t.setAttribute('aria-expanded', kids.hidden ? 'false' : 'true');
@@ -875,9 +923,14 @@
         }
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'pdf-ol-link';
-        b.textContent = it.title || '(untitled)';
+        if(it.code){
+          var cs = document.createElement('span'); cs.className = 'pdf-ol-code'; cs.textContent = it.code;
+          b.appendChild(cs);
+        }
+        b.appendChild(document.createTextNode(it.title || '(untitled)'));
         b.addEventListener('click', function(){
-          if(it.dest) goDest(it.dest);
+          if(it.page){ goTo(it.page); if(isMobile()) setSidebar(false); }
+          else if(it.dest) goDest(it.dest);
           else if(safeUrl(it.url)) window.open(it.url, '_blank', 'noopener,noreferrer');
         });
         row.appendChild(b);
@@ -1730,6 +1783,90 @@
     placeZoom();
     on(mq, 'change', placeZoom);
 
+    /* ---------- single page / two-page view ---------- */
+    function syncViewUI(){
+      els.viewSingle.setAttribute('aria-checked', state.spread ? 'false' : 'true');
+      els.viewSpread.setAttribute('aria-checked', state.spread ? 'true' : 'false');
+      els.viewSingle.classList.toggle('on', !state.spread);
+      els.viewSpread.classList.toggle('on', state.spread);
+    }
+    function setSpread(spread, remember){
+      spread = !!spread;
+      closeMenu();
+      if(spread === state.spread) return;
+      cancelAnimationFrame(animRaf);
+      var a = state.recs.length ? anchorPoint() : null;      // measured before the layout changes
+      state.spread = spread;
+      els.pages.classList.toggle('is-spread', spread);
+      syncViewUI();
+      if(remember) store('mca-pdf-spread', spread ? '1' : '0');
+      if(state.recs.length) relayout(a);
+    }
+    on(els.viewSingle, 'click', function(){ setSpread(false, true); focusStage(); });
+    on(els.viewSpread, 'click', function(){ setSpread(true, true); focusStage(); });
+
+    /* ---------- fast scroller: drag the round handle to fly through the document ---------- */
+    var scDrag = null, scHideTimer = 0, hintTimer = 0;
+    function rowRange(n){
+      if(!state.spread) return String(n);
+      var l = n % 2 ? n : n - 1, r = Math.min(l + 1, state.count);
+      return l === r ? String(l) : l + '\u2013' + r;
+    }
+    function updateScroller(){
+      if(!state.recs.length) return;
+      var st = els.stage, max = st.scrollHeight - st.clientHeight;
+      var show = max > 24;                                    // nothing to scroll through, nothing to show
+      if(els.scroller.hidden === show) els.scroller.hidden = !show;
+      if(!show) return;
+      els.scrollPill.textContent = rowRange(state.current) + ' / ' + state.count;
+      els.scroller.style.right = (st.offsetWidth - st.clientWidth + 6) + 'px';   // clear a desktop scrollbar
+      if(scDrag) return;                                      // while dragging the handle follows the finger itself
+      var track = Math.max(1, st.clientHeight - SC_THUMB);
+      els.scrollHandle.style.transform = 'translateY(' + Math.round(clamp(st.scrollTop / max, 0, 1) * track) + 'px)';
+    }
+    function pingScroller(){
+      if(els.scroller.hidden) return;
+      els.scroller.classList.add('is-active');
+      clearTimeout(scHideTimer);
+      if(!scDrag) scHideTimer = setTimeout(function(){ els.scroller.classList.remove('is-active'); }, 1600);
+    }
+    on(els.scrollThumb, 'pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      var r = els.scrollThumb.getBoundingClientRect();
+      scDrag = { id: e.pointerId, off: e.clientY - r.top };
+      try{ els.scrollThumb.setPointerCapture(e.pointerId); }catch(err){}
+      clearTimeout(scHideTimer);
+      els.scroller.classList.add('is-active', 'is-dragging');
+    });
+    on(els.scrollThumb, 'pointermove', function(e){
+      if(!scDrag || e.pointerId !== scDrag.id) return;
+      var st = els.stage, max = st.scrollHeight - st.clientHeight, track = Math.max(1, st.clientHeight - SC_THUMB);
+      var y = clamp(e.clientY - st.getBoundingClientRect().top - scDrag.off, 0, track);
+      els.scrollHandle.style.transform = 'translateY(' + Math.round(y) + 'px)';
+      st.scrollTop = y / track * max;
+    });
+    function endScDrag(e){
+      if(!scDrag || (e && e.pointerId !== scDrag.id)) return;
+      scDrag = null;
+      els.scroller.classList.remove('is-dragging');
+      updateScroller();
+      pingScroller();
+    }
+    on(els.scrollThumb, 'pointerup', endScDrag);
+    on(els.scrollThumb, 'pointercancel', endScDrag);
+    on(els.scrollThumb, 'lostpointercapture', endScDrag);
+
+    /* First visit only: nudge people toward the pencil, since the annotation tools sit behind it. */
+    function hintAnnot(){
+      if(dead || store('mca-pdf-hint') === '1') return;
+      store('mca-pdf-hint', '1');
+      els.annotToggle.classList.add('pulse');
+      toast('Tip: tap the pencil to annotate');
+    }
+    on(els.annotToggle, 'animationend', function(){ els.annotToggle.classList.remove('pulse'); });
+    on(els.annotToggle, 'click', function(){ els.annotToggle.classList.remove('pulse'); });
+
     /* ---------- keyboard ---------- */
     function typing(e){
       var t = e.target;
@@ -1763,8 +1900,8 @@
       else if(e.key === 'R'){ rotate(-90); }
       else if(e.key === 's' || e.key === 'S'){ setTool('select'); }
       else if(e.key === 'h' || e.key === 'H'){ setTool('hand'); }
-      else if(e.key === 'ArrowRight' && !hScroll){ e.preventDefault(); goTo(state.current + 1); }
-      else if(e.key === 'ArrowLeft' && !hScroll){ e.preventDefault(); goTo(state.current - 1); }
+      else if(e.key === 'ArrowRight' && !hScroll){ e.preventDefault(); goTo(state.current + pageStep()); }
+      else if(e.key === 'ArrowLeft' && !hScroll){ e.preventDefault(); goTo(state.current - pageStep()); }
       else if(e.key === 'PageDown' || e.key === 'PageUp' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp'){
         // Let the browser's own key scrolling act on the pages, not the page behind them.
         if(!els.stage.contains(document.activeElement) && !els.sidebar.contains(document.activeElement)){
@@ -1832,12 +1969,16 @@
         els.page.max = state.count;
         els.total.textContent = '/ ' + state.count;
         syncLastSize();
+        if(store('mca-pdf-spread') === '1'){ state.spread = true; els.pages.classList.add('is-spread'); }
+        syncViewUI();
         buildPages();
         syncUndoUI();
         if(store('mca-pdf-tab') === 'thumbs') setTab('thumbs', false);
         var saved = parseInt(store(pageKey), 10);
         if(saved > 1 && saved <= state.count) goTo(saved);
         updateCurrent();
+        pingScroller();                      // show the scroll handle briefly so it gets noticed
+        hintTimer = setTimeout(hintAnnot, 1400);
         focusStage();
       });
     }).catch(function(err){
@@ -1854,7 +1995,7 @@
         dead = true;
         state.find.token++;
         if(annTimer) saveAnnots();
-        [saveTimer, findTimer, resizeTimer, settleTimer, thumbTimer, toastTimer, selTimer].forEach(function(t){ clearTimeout(t); });
+        [saveTimer, findTimer, resizeTimer, settleTimer, thumbTimer, toastTimer, selTimer, scHideTimer, hintTimer].forEach(function(t){ clearTimeout(t); });
         cancelAnimationFrame(animRaf);
         cancelStroke();
         cleanups.forEach(function(f){ try{ f(); }catch(e){} });

@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest an improvement or a new tool
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Please keep in mind that the site is plain HTML/CSS/vanilla JS with no framework, and that course data is fixed (no manual course entry) by design.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation you are in, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: Which scheme is it for?
+      options:
+        - Both 2024 and 2026
+        - 2024 only
+        - 2026 only
+        - Not scheme-specific
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "Yes, I can open a pull request"
+        - "Maybe, with some guidance"
+        - "No, just suggesting"

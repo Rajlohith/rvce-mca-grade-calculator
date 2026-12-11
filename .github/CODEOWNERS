@@ -1,0 +1,16 @@
+# Code owners are asked to review pull requests that touch these paths.
+# Add more owners per line, separated by spaces, as the project grows.
+
+*                      @Rajlohith
+
+# Security-sensitive and data-critical files
+/firestore.rules       @Rajlohith
+/firebase.json         @Rajlohith
+/staticwebapp.config.json @Rajlohith
+/sw.js                 @Rajlohith
+/js/engine.js          @Rajlohith
+/js/grading.js         @Rajlohith
+/js/data.js            @Rajlohith
+/js/data-2026.js       @Rajlohith
+/data/                 @Rajlohith
+/.github/              @Rajlohith

@@ -25,6 +25,9 @@ COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/html/
 COPY 404.html /usr/share/nginx/html/
 COPY robots.txt /usr/share/nginx/html/
+COPY llms.txt /usr/share/nginx/html/
+COPY llms-full.txt /usr/share/nginx/html/
+COPY humans.txt /usr/share/nginx/html/
 COPY sitemap.xml /usr/share/nginx/html/
 COPY manifest.webmanifest /usr/share/nginx/html/
 COPY sw.js /usr/share/nginx/html/
@@ -36,6 +39,7 @@ COPY pages/ /usr/share/nginx/html/pages/
 COPY icons/ /usr/share/nginx/html/icons/
 COPY data/ /usr/share/nginx/html/data/
 COPY docs/ /usr/share/nginx/html/docs/
+COPY .well-known/ /usr/share/nginx/html/.well-known/
 
 EXPOSE 8080
 

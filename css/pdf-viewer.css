@@ -47,6 +47,9 @@ select.pdf-zoom-select:focus:not(:focus-visible){ box-shadow:none; border-color:
 
 /* ---------- annotation bar ---------- */
 .pdf-annotbar{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:2px 6px; min-height:36px; box-sizing:border-box; border-bottom:1px solid var(--line); background:var(--paper); flex:none; }
+.pdf-tool{ gap:5px; padding:0 9px; }
+.pdf-tool-l{ font-size:12.5px; font-weight:650; line-height:1; }
+.pdf-annotbar .pdf-tool.on{ background:var(--card); box-shadow:inset 0 0 0 1.5px var(--accent); }
 .pdf-sep{ width:1px; height:20px; background:var(--line-strong); }
 .pdf-swatches, .pdf-sizes{ display:flex; align-items:center; gap:0; }
 .pdf-sw{ width:28px; height:30px; display:grid; place-items:center; background:none; border:0; padding:0; cursor:pointer; }
@@ -87,6 +90,8 @@ input[type=search].pdf-find-input{ flex:1 1 160px; min-width:0; width:auto; min-
 .pdf-ol-toggle{ flex:none; width:20px; min-height:30px; background:none; border:none; color:var(--ink-soft); font-size:11px; cursor:pointer; padding:0; }
 .pdf-ol-link{ flex:1; min-width:0; text-align:left; background:none; border:none; padding:6px 4px; border-radius:6px; color:var(--ink); font-size:12.5px; line-height:1.3; cursor:pointer; font-family:var(--font-body); }
 .pdf-ol-link:hover{ background:var(--paper); }
+.pdf-ol-code{ display:block; font-size:10.5px; font-weight:650; letter-spacing:.03em; color:var(--ink-soft); margin-bottom:1px; }
+.pdf-ol-top > li > .pdf-ol-row > .pdf-ol-link{ font-weight:700; }
 .pdf-thumb{ --tw:104px; display:flex; flex-direction:column; align-items:center; gap:4px; width:100%; background:none; border:0; border-radius:8px; padding:6px 4px 5px; margin:0 0 2px; cursor:pointer; color:var(--ink-soft); }
 .pdf-thumb:hover{ background:var(--paper); }
 .pdf-thumb.current{ background:var(--accent-bg); color:var(--accent); }
@@ -96,12 +101,32 @@ input[type=search].pdf-find-input{ flex:1 1 160px; min-width:0; width:auto; min-
 .pdf-thumb-n{ font-size:11px; font-weight:650; line-height:1; }
 .pdf-backdrop{ position:absolute; inset:0; z-index:4; background:rgba(0,0,0,.4); }
 
+/* ---------- fast scroller (drag handle + page pill, like Chrome's mobile PDF viewer) ----------
+   Fixed dark colours on purpose: the pages underneath are white in both themes, so theme-driven colours lost contrast. */
+.pdf-scroller{ position:absolute; top:0; bottom:0; right:6px; width:0; z-index:8; pointer-events:none; }
+.pdf-scroll-handle{ position:absolute; top:0; right:0; height:44px; display:flex; align-items:center; gap:8px; opacity:0; transition:opacity .2s; will-change:transform; }
+.pdf-scroller.is-active .pdf-scroll-handle{ opacity:1; }
+.pdf-scroll-pill{ min-width:72px; box-sizing:border-box; padding:0 14px; height:34px; border-radius:999px; background:#2b2f3a; color:#f1f3f9; border:1px solid rgba(255,255,255,.2); box-shadow:0 2px 10px rgba(0,0,0,.35); font:650 15px/32px var(--font-body); font-variant-numeric:tabular-nums; text-align:center; white-space:nowrap; pointer-events:none; }
+.pdf-scroll-thumb{ width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; background:#2b2f3a; color:#f1f3f9; border:1px solid rgba(255,255,255,.2); box-sizing:border-box; box-shadow:0 2px 10px rgba(0,0,0,.35); touch-action:none; user-select:none; -webkit-user-select:none; pointer-events:none; transition:transform .12s; }
+.pdf-scroll-thumb svg{ width:24px; height:24px; }
+.pdf-scroller.is-active .pdf-scroll-thumb{ pointer-events:auto; cursor:grab; }
+.pdf-scroller.is-dragging .pdf-scroll-thumb{ cursor:grabbing; transform:scale(1.08); }
+@media (prefers-reduced-motion:reduce){ .pdf-scroll-handle, .pdf-scroll-thumb{ transition:none; } }
+
+/* first-visit nudge toward the annotate (pencil) button */
+@keyframes pdfPulse{ 0%{ box-shadow:0 0 0 0 rgba(37,99,235,.55); } 100%{ box-shadow:0 0 0 10px rgba(37,99,235,0); } }
+.pdf-btn.pulse{ animation:pdfPulse 1.2s ease-out 3; color:var(--accent); }
+@media (prefers-reduced-motion:reduce){ .pdf-btn.pulse{ animation:none; } }
+
 /* ---------- pages ---------- */
 .pdf-stage{
   position:relative; flex:1; min-width:0; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
   touch-action:pan-x pan-y; background:var(--paper); padding:8px; outline:none;
 }
 .pdf-pages{ margin:0 auto; }
+/* two-page view: rows of two pages (1-2, 3-4 ...); --col is one page's width, set in js applySizes(); gap = GAP in js */
+.pdf-pages.is-spread{ display:grid; grid-template-columns:repeat(2, var(--col)); gap:10px; align-items:start; }
+.pdf-pages.is-spread .pdf-page{ margin:0; }
 .pdf-page{ position:relative; background:#fff; margin:0 0 10px; box-shadow:var(--shadow); border-radius:2px; overflow:hidden; contain:layout paint; }
 .pdf-page:last-child{ margin-bottom:0; }
 .pdf-page canvas{ display:block; width:100%; height:100%; }
@@ -152,6 +177,10 @@ input[type=search].pdf-find-input{ flex:1 1 160px; min-width:0; width:auto; min-
   select.pdf-zoom-select{ height:32px; }
 }
 @media (max-width:800px){
+  .pdf-annotbar{ order:3; border-bottom:0; border-top:1px solid var(--line); padding:4px 6px; }
+  .pdf-tool{ flex-direction:column; gap:3px; height:46px; min-width:54px; padding:0 4px; }
+  .pdf-tool svg{ width:19px; height:19px; }
+  .pdf-tool-l{ font-size:11px; }
   .pdf-doc-title{ display:none; }
   .pdf-toolbar{ gap:2px 2px; }
   .pdf-toolbar > .pdf-tb-group:last-child{ margin-left:auto; }
@@ -163,4 +192,21 @@ input[type=search].pdf-find-input{ flex:1 1 160px; min-width:0; width:auto; min-
   .pdf-btn{ min-width:30px; }
   .pdf-toolbar{ padding:2px 2px; gap:0; }
   .pdf-page-total{ padding:0 1px; }
+}
+@media (pointer:fine){
+  .pdf-toolbar{ min-height:48px; }                 /* the bar itself */
+  .pdf-btn{ min-width:40px; height:40px; }         /* button hit area */
+  .pdf-btn svg{ width:22px; height:22px; }         /* icon size */
+  input[type=number].pdf-page-input{ height:32px; font-size:14px; }
+  select.pdf-zoom-select{ height:34px; font-size:14px; }
+  .pdf-page-total{ font-size:14px; }
+  .pdf-menu{ top:50px; }                           /* the ⋮ menu must sit below the taller bar */
+}
+@media (pointer:coarse){
+  .pdf-toolbar{ min-height:48px; }
+  .pdf-btn{ height:42px; }                         /* taller only; leave min-width alone */
+  .pdf-btn svg{ width:22px; height:22px; }         /* still fits inside the 34px-wide button */
+  input[type=number].pdf-page-input{ height:34px; }  /* its font stays 16px so iOS doesn't zoom */
+  select.pdf-zoom-select{ height:36px; }
+  .pdf-menu{ top:52px; }
 }

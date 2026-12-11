@@ -1,0 +1,23 @@
+/* TEAM */
+Author and maintainer: B R Lohith Raj
+GitHub: https://github.com/Rajlohith
+School: R V College of Engineering, Bengaluru (MCA)
+
+/* THANKS */
+Inspiration: rvce-grade-calculator by VivaanHooda (https://github.com/VivaanHooda/rvce-grade-calculator)
+RVCE: whose published PG scheme, syllabus and handbook documents this tool is built from (this project is not affiliated with RVCE)
+Mozilla pdf.js: the PDF reader engine (Apache-2.0)
+Terser: JavaScript minification
+Firebase: hosting, authentication and storage
+Google Fonts: Inter and JetBrains Mono
+Everyone who reports a wrong course, credit or mark
+
+/* SITE */
+Last update: 2026/12/09
+Language: English
+Doctype: HTML5
+Standards: HTML5, CSS3, Web App Manifest, Service Worker
+Software: hand-written HTML, CSS and vanilla JavaScript (no framework)
+Components: pdf.js 3.11.174 (vendored), Firebase Auth / Firestore / Analytics, Terser
+Source: https://github.com/Rajlohith/rvce-mca-grade-calculator
+License: Apache-2.0

@@ -36,6 +36,8 @@ The two documents this app is built from:
 - [Course Data Is Fixed, Not Freehand](#course-data-is-fixed-not-freehand)
 - [Design](#design)
 - [In-site PDF Viewer](#in-site-pdf-viewer)
+- [Search, AI & Security Files](#search-ai--security-files)
+- [Working With AI Coding Agents](#working-with-ai-coding-agents)
 - [Repository Structure](#repository-structure)
 - [Running It](#running-it)
 - [Build, Docker & Deployment](#build-docker--deployment)
@@ -105,6 +107,9 @@ The site is a plain set of statically linked HTML pages: `index.html` at the pro
 - Every page loads minified scripts (`*.min.js`) and a single bundled stylesheet (`css/app.css`), generated from the readable sources by `npm run build`. See [Build, Docker & Deployment](#build-docker--deployment).
 - The Firestore SDK is only fetched once a student is actually signed in (a small hint remembered in `localStorage` lets returning students load it in parallel with Firebase Auth), and the analytics script waits for the first interaction or a few seconds of idle time, so neither competes with the first paint.
 
+**Built-in Document Reader**
+- The four official PDFs open in an in-site reader with a clickable contents list (built from each document's own contents page), a fast-scroll handle with a live page indicator, a two-page view, search, zoom, night reading and annotations that stay in the browser. See [In-site PDF Viewer](#in-site-pdf-viewer).
+
 Both the **2024** and **2026** schemes are implemented. They are separate structures and are calculated by separate code paths, so changes to one never affect the other.
 
 **How the 2026 scheme is wired in**
@@ -113,7 +118,6 @@ Both the **2024** and **2026** schemes are implemented. They are separate struct
 - `js/engine.js` adds `computeCIE26`, `allGradeRequirements26` and `computeFinalGrade26`. The 2026 rules: one 10-mark quiz, tests best-2-of-3 reduced to 40, EL out of 50, and a 50-mark lab that includes a 10-mark PBL progress review. AI Fundamentals is a 50 + 50 course (quiz scaled down to 5, best 2 of 3 tests of 25 reduced to 20, EL 25). Technical English and the Design Thinking Lab have their own 50-mark layouts. Bridge Course Mathematics is intentionally not implemented.
 - The CGPA calculator is split per scheme: `pages/cgpa-2024.html` and `pages/cgpa-2026.html` (`pages/cgpa.html` is a scheme picker). The 2024 page keeps the original saved-progress key.
 - Saved-progress keys for 2026 are prefixed (`cie-see:2026:<sem>`, `final-grade:2026:<sem>`, `final-gpa:2026:<sem>`, `cgpa-2026`) because several course codes exist in both schemes.
-- Full marking, minimum-pass and source-ambiguity reference: `docs/2026-Scheme-Marking-and-Passing-Guide.md`.
 
 ## Technology Stack
 
@@ -122,12 +126,12 @@ Both the **2024** and **2026** schemes are implemented. They are separate struct
 | Markup | Plain HTML, one file per page |
 | Styling | Plain CSS, no preprocessor, split into `variables.css`, `base.css`, `layout.css`, `components.css`, and bundled into a single minified `css/app.css` |
 | Logic | Vanilla JavaScript, no framework; each readable source file in `js/` and `js/pages/` ships alongside a minified `.min.js` sibling |
-| Data | A single `data/courses.json` file, mirrored as a plain JS object in `js/data.js` |
+| Data | `data/courses.json` (2024 scheme) and `data/courses-2026.json` (2026 scheme), each mirrored as a plain JS object in `js/data.js` / `js/data-2026.js`, plus `data/pdf-toc.json` (the PDF viewer's contents lists) |
 | Persistence & Auth | Firebase Authentication (Google Sign-In, restricted to RVCE MCA emails) + Firestore, used only for the optional Save Progress and Achievements features |
 | Analytics | Firebase Analytics (Google Analytics 4), loaded lazily after the first interaction and never required for any calculator to work |
 | Offline / Installable | A web app manifest (`manifest.webmanifest`) + service worker (`sw.js`) for offline browsing and home-screen installation, plus an install prompt and splash screen |
 | Fonts | Google Fonts (Inter and JetBrains Mono), loaded without blocking rendering |
-| Build tooling | Two small Node scripts in `scripts/`: a CSS bundler/minifier and a JS minifier ([Terser](https://terser.org/), the only dev dependency). Nothing is transpiled and there is no bundler or framework |
+| Build tooling | Two small Node scripts in `scripts/`: a CSS bundler/minifier and a JS minifier ([Terser](https://terser.org/), the only dev dependency). Nothing is transpiled and there is no bundler or framework. One optional Python script, `scripts/pdf-toc.py`, rebuilds the PDF viewer's contents (needs `pdftotext`) |
 | Hosting & Delivery | Firebase Hosting (deployed from GitHub Actions) and an optional Docker image served by nginx |
 
 `js/data.js` mirrors `data/courses.json` as a plain JS object, so the browser never needs to `fetch()` anything at runtime. The generated `.min.js` and `css/app.css` files are committed to the repository, so the app still works when `index.html` is opened directly from disk, with no server and no build step involved — the exceptions are Google Sign-In, Save Progress and the service worker, which require the page to be served over `http://` or `https://` (Firebase Hosting, Docker, or any local static server); Google's sign-in popup will not work against a `file://` URL.
@@ -261,9 +265,47 @@ The four PDFs in `docs/` open in a full-screen reader on top of the home page (n
 
 **Structure (kept light on purpose).** Only the small loader `js/pdf-viewer.js` (about 2 KB gzipped) ships with the home page. On first open it loads, in parallel, `css/pdf-viewer.css`, the vendored pdf.js 3.11.174 (`js/vendor/pdfjs/`, Apache-2.0), the reader itself (`js/pdf-viewer-core.js`) **and the PDF**, so the download starts while the scripts are still loading. Hovering/touching a chip pre-warms the cache (skipped when the browser says Save-Data). Pages render nearest-first, thumbnails fill in only while the reader is idle.
 
-**Features** (Firefox-style): compact toolbar; sidebar with Contents and Pages thumbnails; zoom (steps, fit width, fit page, Ctrl+wheel, pinch, double-tap) where the spot under your fingers/cursor stays put; rotate clockwise/counterclockwise (`r` / `Shift+R`); go to first/last page; text-selection (`s`) and hand (`h`) tools; search; night reading; fullscreen; remembers the last page. Annotation bar (pen icon): highlight (select text), draw, text, eraser, colors, sizes, undo/redo (Ctrl+Z / Ctrl+Shift+Z). Annotations are saved **in this browser only** (`localStorage`, key `mca-pdf-annots:<doc>`) and are an overlay: the PDF file is never modified and they don't appear in "Download".
+**Features** (Firefox-style):
 
-To add or rename a PDF, edit the `DOCS` map at the top of `js/pdf-viewer.js`, run `npm run build`, and give the link `data-pdf="<new key>"`.
+- **Contents sidebar.** The Contents tab lists every course (grouped by semester and elective group, with course codes) or every handbook section, taken from `data/pdf-toc.json`; the Pages tab shows thumbnails. Everything is open by default and a tap jumps to the page. See "Contents data" below.
+- **Fast-scroll handle.** A round up/down handle appears on the right edge while you scroll (and flashes once when a document opens). Drag it to fly through the document; a pill next to it shows the live page (`41 / 103`, or `41–42 / 103` in two-page view). It fades out after about 1.6 seconds, stays dark in both themes so it is readable over white pages, and is hidden when there is nothing to scroll.
+- **Two-page view.** Tools (⋮) menu → Single page / Two-page view. Pages sit in rows of two (1–2, 3–4, …); Prev/Next and the arrow keys move one row at a time and Fit page fits a whole row. The choice is remembered (`localStorage` key `mca-pdf-spread`).
+- **Reading.** Zoom (steps, fit width, fit page, Ctrl+wheel, pinch, double-tap) where the spot under your fingers/cursor stays put; rotate clockwise/counterclockwise (`r` / `Shift+R`); go to first/last page; text-selection (`s`) and hand (`h`) tools; search; night reading; fullscreen; remembers the last page.
+- **Annotations.** The pen icon opens a bar with labeled tools (Highlight, Draw, Text, Erase), colors, sizes and undo/redo (Ctrl+Z / Ctrl+Shift+Z); on phones it docks at the bottom of the screen, within thumb reach. The first time someone opens a document the pen pulses once with a short tip. Annotations are saved **in this browser only** (`localStorage`, key `mca-pdf-annots:<doc>`) and are an overlay: the PDF file is never modified and they don't appear in "Download".
+
+**Contents data.** The PDFs carry no usable bookmarks of their own (the 2024 handbook only has leftovers from how it was merged), so the sidebar reads `data/pdf-toc.json` instead. That file is generated by `python3 scripts/pdf-toc.py` from the printed contents/index page of each PDF, which is transcribed into the script with its *printed* page numbers. The script converts them to PDF pages (in both syllabi PDF page = printed page + 13; the 2024 handbook has no offset; in the 2026 handbook printed page 1 is PDF page 7) and then checks **every** entry against the real page text (the course code or the section heading), reporting anything that sits on a different page than the contents page claims. Run it again whenever a PDF in `docs/` is replaced. A document with no entry in `data/pdf-toc.json` falls back to the PDF's own bookmarks.
+
+To add or rename a PDF, edit the `DOCS` map at the top of `js/pdf-viewer.js`, run `npm run build`, and give the link `data-pdf="<new key>"`. Then add the key to `FILES` and `OFFSET` in `scripts/pdf-toc.py`, transcribe the document's contents page there, and run it, so the Contents tab is filled in.
+
+`pages/pdf-viewer.html` with `js/pages/pdf-viewer.js` is the original standalone viewer page. It is marked `noindex`, nothing on the site links to it any more, and the in-site reader above replaced it.
+
+## Search, AI & Security Files
+
+A few small plain-text files at the site root help search engines, AI assistants and security researchers. All are served as `text/plain; charset=utf-8` (see the header rules in `firebase.json`).
+
+| File | What it is for |
+| ---- | -------------- |
+| `robots.txt` | Lets every crawler read the site and points to `sitemap.xml`. It also holds a commented-out block that can be enabled to opt out of AI-training crawlers (it does not affect search). |
+| `sitemap.xml` | The list of pages for search engines. Add any new page here. |
+| `llms.txt` | A short, curated index of the site for AI tools ([llmstxt.org](https://llmstxt.org) format): what the site is, the key pages and a few notes on how to answer questions about it. |
+| `llms-full.txt` | The long form: grading rules, CIE structure, passing floors and every course list for both schemes as plain text. The calculator pages are drawn by JavaScript, so their raw HTML has very little text; this file is what a crawler that does not run JavaScript can actually read. **Update it whenever course data or grading rules change.** |
+| `humans.txt` | Credits for the people and tools behind the project. |
+| `.well-known/security.txt` | How to report a vulnerability ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)). Its `Expires` date (currently 2027-12-09) **must be renewed once a year**. |
+
+Deployment notes:
+
+- `firebase.json` lists its ignored dotfiles explicitly instead of using the usual `**/.*` pattern, because that pattern would also hide `.well-known/` and `security.txt` would never be published. Keep it that way. It also keeps developer-only files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `scripts/`, `docker/`, the Dockerfile and similar) out of the Firebase Hosting upload.
+- The Dockerfile copies an explicit list of root files, so `llms.txt`, `llms-full.txt`, `humans.txt` and `.well-known/` are copied there too. Add any future root file to that list.
+- GitHub's community files (contributing guide, code of conduct, security policy, issue and pull-request templates, support page, code owners and Dependabot settings) live in `.github/`.
+
+## Working With AI Coding Agents
+
+The repository carries guidance for AI coding tools, which also reads well for new human contributors:
+
+- `AGENTS.md` (project root) explains the commands, the layout and the rules that fail silently: edit sources not generated files, bump `?v=` and `CACHE_VERSION` by hand, change course data in both the JSON and its JS mirror, keep the two schemes separate, and update the CSP hash when an inline script changes. Most AI coding tools read it automatically.
+- `CLAUDE.md` imports `AGENTS.md` for Claude Code.
+- `.claude/skills/` holds three reusable task recipes: `ship-a-change` (build, bump versions, check), `update-course-data` (verify against the PDF, edit the JSON and its mirror, check the credits add up) and `replace-pdf-and-contents` (swap a PDF and rebuild its sidebar contents).
+
 
 ## Repository Structure
 
@@ -271,10 +313,32 @@ To add or rename a PDF, edit the `DOCS` map at the top of `js/pdf-viewer.js`, ru
 rvce-mca-grade-calculator/
 │
 ├── .github/
+│   ├── CONTRIBUTING.md                       How to contribute: setup, rules and the pull-request process
+│   ├── CODE_OF_CONDUCT.md                    Contributor Covenant 2.1 code of conduct
+│   ├── SECURITY.md                           How to report a vulnerability privately
+│   ├── SUPPORT.md                            Where to get help
+│   ├── PULL_REQUEST_TEMPLATE.md              Checklist shown on every pull request
+│   ├── CODEOWNERS                            Review owners for sensitive files
+│   ├── dependabot.yml                        Monthly dependency updates (Actions, npm, Docker)
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml                    Bug report form
+│   │   ├── data_error.yml                    Wrong course, credit or mark form
+│   │   ├── feature_request.yml               Feature request form
+│   │   └── config.yml                        Disables blank issues; links private security reporting
 │   └── workflows/
 │       ├── ci.yml                            Continuous integration: build, then JavaScript syntax check
 │       ├── firebase-hosting-merge.yml        Build and Firebase Hosting deployment on merge
-│       └── firebase-hosting-pull-request.yml Build and Firebase Hosting preview deployment for pull requests
+│       ├── firebase-hosting-pull-request.yml  Build and Firebase Hosting preview deployment for pull requests
+│       └── azure-static-web-apps-purple-stone-0e4fc8200.yml  Azure Static Web Apps deployment (uploads the committed files; no build step)
+│
+├── .claude/
+│   └── skills/
+│       ├── ship-a-change/SKILL.md            Build, bump cache-busting versions, check
+│       ├── update-course-data/SKILL.md       Fix or add course data safely
+│       └── replace-pdf-and-contents/SKILL.md  Swap a PDF and rebuild its sidebar contents
+│
+├── .well-known/
+│   └── security.txt                          Vulnerability reporting contact (RFC 9116); renew Expires yearly
 │
 ├── .dockerignore                             Docker build-context ignore rules
 ├── .firebaseignore                           Firebase CLI deployment ignore rules
@@ -283,6 +347,8 @@ rvce-mca-grade-calculator/
 ├── LICENSE                                   Project license
 ├── NOTICE                                    License and attribution notices
 ├── README.md                                 Project documentation
+├── AGENTS.md                                 Guidance for AI coding agents and new contributors
+├── CLAUDE.md                                 Imports AGENTS.md for Claude Code
 ├── package.json                              Node.js project and build configuration
 ├── package-lock.json                         Locked dev-dependency versions (Terser)
 │
@@ -290,13 +356,17 @@ rvce-mca-grade-calculator/
 ├── 404.html                                  Custom not-found page
 ├── manifest.webmanifest                      PWA manifest
 ├── sw.js                                     Service worker for offline support and caching
-├── robots.txt                                Search-engine crawler instructions
+├── robots.txt                                Crawler rules (allow all; optional AI opt-out block)
 ├── sitemap.xml                               SEO sitemap
+├── llms.txt                                  Short index of the site for AI tools
+├── llms-full.txt                             Full plain-text reference: rules and all course lists
+├── humans.txt                                Project credits
 │
 ├── apple-touch-icon.png                      Apple device home-screen icon
 ├── favicon.ico                               Browser favicon
 │
-├── firebase.json                             Firebase Hosting configuration, security headers and CSP
+├── firebase.json                             Firebase Hosting config: security headers, CSP, cache rules, ignore list
+├── staticwebapp.config.json                  Azure Static Web Apps equivalent of the headers and 404 rules
 ├── firestore.rules                           Firestore access rules
 ├── firestore.indexes.json                    Firestore index configuration
 │
@@ -333,10 +403,13 @@ rvce-mca-grade-calculator/
 │   ├── cie-see.html                          CIE Finalization and SEE Marks Required calculator
 │   ├── final-grade.html                      Final Grade Calculator
 │   ├── final-gpa.html                        Final SGPA Calculator and CGPA blend
-│   ├── cgpa.html                             CGPA Calculator for all semesters
+│   ├── cgpa.html                             CGPA scheme picker
+│   ├── cgpa-2024.html                        CGPA Calculator, 2024 scheme
+│   ├── cgpa-2026.html                        CGPA Calculator, 2026 scheme
 │   ├── achievements.html                     Achievements and Badges collection
 │   ├── guide.html                            Calculator usage guide
-│   └── faq.html                              Frequently Asked Questions
+│   ├── faq.html                              Frequently Asked Questions
+│   └── pdf-viewer.html                       Legacy standalone PDF page (noindex; replaced by the in-site reader)
 │
 ├── css/
 │   ├── variables.css                         Design tokens: colors, typography and radii
@@ -347,7 +420,8 @@ rvce-mca-grade-calculator/
 │   └── app.css                               Generated, minified bundle of the four files above (do not edit by hand)
 │
 ├── js/                                       Every <name>.js below has a generated <name>.min.js sibling, which is what the pages load
-│   ├── data.js                               MCA course data and grading constants
+│   ├── data.js                               MCA 2024 course data and grading constants (mirror of data/courses.json)
+│   ├── data-2026.js                          MCA 2026 course data (mirror of data/courses-2026.json)
 │   ├── grading.js                            Shared grading-table and grade-point helpers
 │   ├── engine.js                             Pure CIE, SEE, grade, SGPA and CGPA calculation functions
 │   ├── course-picker.js                      Restricts course dropdowns to defined course data
@@ -376,25 +450,29 @@ rvce-mca-grade-calculator/
 │       ├── final-grade.js                    Final grade calculator logic
 │       ├── final-gpa.js                      Final SGPA and CGPA blend calculator logic
 │       ├── cgpa.js                           CGPA calculator logic
+│       ├── cgpa-select.js                    CGPA scheme picker logic
 │       ├── achievements.js                   Achievements page logic
 │       ├── faq.js                            FAQ page logic
 │       ├── guide.js                          Guide page logic
-│       └── notfound.js                       Custom 404 page logic
+│       ├── notfound.js                       Custom 404 page logic
+│       └── pdf-viewer.js                     Legacy standalone PDF page logic
 │
 ├── data/
-│   └── courses.json                          Canonical course, credit, marks and syllabus-page data
+│   ├── courses.json                          Canonical 2024-scheme course, credit, marks and syllabus-page data
+│   ├── courses-2026.json                     Canonical 2026-scheme course, credit, marks and syllabus-page data
+│   └── pdf-toc.json                          PDF viewer sidebar contents, generated by scripts/pdf-toc.py
 │
 ├── docs/
 │   ├── Coure-List-2024-Marks.xlsx            Course list with CIE/SEE marks for the 2024 scheme
 │   ├── MCA-2024-Scheme-Syllabus.pdf          Source MCA 2024 Scheme syllabus
 │   ├── PG-2024-Scheme-Handbook.pdf           Source PG 2024 Scheme academic handbook
 │   ├── MCA-2026-Scheme-Syllabus.pdf          Source MCA 2026 Scheme syllabus
-│   ├── PG-2026-Scheme-Handbook.pdf           Source PG handbook w.e.f. 2026-27
-│   └── 2026-Scheme-Marking-and-Passing-Guide.md   2026 marking, minimum pass marks, source notes
+│   └──PG-2026-Scheme-Handbook.pdf           Source PG handbook w.e.f. 2026-27
 │
 └── scripts/
     ├── build-css.mjs                         Bundles and minifies the four CSS sources into css/app.css
-    └── build-js.mjs                          Minifies every js/**/*.js file into a .min.js sibling
+    ├── build-js.mjs                          Minifies every js/**/*.js file into a .min.js sibling
+    └── pdf-toc.py                            Rebuilds data/pdf-toc.json from the PDFs' contents pages and verifies every entry
 ```
 
 `index.html` has to stay at the project root for the site to open correctly at its root URL (for example, on GitHub Pages); every other page lives one level down in `pages/`. `js/site.js` works out which of the two contexts it is running in and adjusts every link it generates accordingly, so nothing else needs to know or care where a given page physically lives.
@@ -443,9 +521,9 @@ npm install        # once: installs Terser, the only dev dependency
 npm run build      # runs build-css.mjs, then build-js.mjs
 ```
 
-Then bump the `?v=` query string on the matching `<link>` / `<script>` tags in the HTML pages and the `CACHE_VERSION` in `sw.js`, which is how this project busts caches (there are no content-hashed filenames). Commit the regenerated files along with the source change.
+Then bump the `?v=` query string on the matching `<link>` / `<script>` tags in the HTML pages and the `CACHE_VERSION` in `sw.js`, which is how this project busts caches (there are no content-hashed filenames). The PDF reader's files are loaded from inside `js/pdf-viewer.js`, so after changing `css/pdf-viewer.css` or `js/pdf-viewer-core.js` bump `CSS_URL` / `CORE_URL` there, run the build, and bump the `?v=` on the `pdf-viewer.min.js` tag in `index.html`. Commit the regenerated files along with the source change.
 
-**Docker.** The `Dockerfile` is a two-stage build: a Node stage runs `npm ci` and `npm run build` so the image can never ship stale minified files, then a small nginx image serves the static site on port 8080 with gzip, long-lived caching for versioned JS/CSS, no caching for HTML and `sw.js`, security headers, clean URLs, the custom 404 page and a health check.
+**Docker.** The `Dockerfile` is a two-stage build: a Node stage runs `npm ci` and `npm run build` so the image can never ship stale minified files, then a small nginx image serves the static site on port 8080 with gzip, long-lived caching for versioned JS/CSS, no caching for HTML and `sw.js`, security headers, clean URLs, the custom 404 page and a health check. Because the second stage copies an explicit list of root files, any new root-level file (for example `llms.txt`) and the `.well-known/` folder must be listed in the Dockerfile to be served.
 
 ```bash
 docker build -t rvce-mca-grade-calculator .
@@ -453,23 +531,24 @@ docker run --rm -p 8080:8080 rvce-mca-grade-calculator
 # then open http://localhost:8080
 ```
 
-**Azure Static Web Apps.** `staticwebapp.config.json` holds the same security headers, CSP, cache rules and 404 page as `firebase.json` and `docker/nginx.conf`, so the site can be deployed there without a container (App location `/`, no API, no output folder; set `skip_app_build: true` because the minified files are committed). The Firebase `authDomain` is `rvce-mca-grade-calc.web.app`, so that origin must stay in the CSP `frame-src`, and the Azure `*.azurestaticapps.net` hostname must be added under Firebase Authentication -> Authorized domains, or Google Sign-In fails.
+**Azure Static Web Apps.** `staticwebapp.config.json` holds the same security headers, CSP, cache rules and 404 page as `firebase.json` and `docker/nginx.conf`, so the site can be deployed there without a container (App location `/`, no API, no output folder; set `skip_app_build: true` because the minified files are committed). The Firebase `authDomain` is `rvce-mca-grade-calc.web.app`, so that origin must stay in the CSP `frame-src`, and the Azure `*.azurestaticapps.net` hostname must be added under Firebase Authentication -> Authorized domains, or Google Sign-In fails. The Azure workflow uploads the repository exactly as committed and runs no build, so always commit the regenerated `*.min.js` and `css/app.css`.
 
-**CI and deployment.** Three GitHub Actions workflows live in `.github/workflows/`:
+**CI and deployment.** Four GitHub Actions workflows live in `.github/workflows/`:
 
 - `ci.yml` runs on pushes and pull requests to `main`: it installs dependencies, runs `npm run build`, then syntax-checks every JavaScript file with `node --check`.
 - `firebase-hosting-merge.yml` builds and deploys the site to Firebase Hosting (the live channel) on every push to `main`.
 - `firebase-hosting-pull-request.yml` builds and deploys a preview channel for each pull request opened from the same repository.
+- `azure-static-web-apps-purple-stone-0e4fc8200.yml` deploys to Azure Static Web Apps on pushes and pull requests to `main`. It performs no build.
 
-Both Firebase workflows run the build first, so a forgotten local `npm run build` can never ship stale files. `firebase.json` holds the hosting headers (including the Content Security Policy and cache rules) and `firestore.rules` holds the server-side access rules.
+Both Firebase workflows run the build first, so a forgotten local `npm run build` can never ship stale files. `firebase.json` holds the hosting headers (including the Content Security Policy, cache rules and the text-file types) and the ignore list and `firestore.rules` holds the server-side access rules. The inline-script hashes in the Content Security Policy (in `firebase.json` and `staticwebapp.config.json`) must be updated whenever an inline `<script>` in an HTML page is edited.
 
 ## Data Accuracy
 
-Course codes, titles, credits and CIE/SEE marks for all four semesters were transcribed from the RVCE 2024 Scheme syllabus PDF (`docs/`). The grading table, passing standards, CIE scheme and credit-distribution rules come from the PG Academic Handbook. `docs/Coure-List-2024-Marks.xlsx` is a working spreadsheet of the same course list and marks. If RVCE revises either document, `data/courses.json` (mirrored in `js/data.js`) and `js/grading.js` are the two places to update, followed by `npm run build`; every page reads from them, so nothing else needs to change.
+Course codes, titles, credits and CIE/SEE marks for all four semesters were transcribed from the RVCE 2024 Scheme syllabus PDF (`docs/`). The grading table, passing standards, CIE scheme and credit-distribution rules come from the PG Academic Handbook. `docs/Coure-List-2024-Marks.xlsx` is a working spreadsheet of the same course list and marks. If RVCE revises either document, `data/courses.json` (mirrored in `js/data.js`) and `js/grading.js` are the two places to update, followed by `npm run build`; every page reads from them, so nothing else needs to change. The 2026 scheme (`data/courses-2026.json`, mirrored in `js/data-2026.js`) was transcribed the same way from the MCA 2026 Scheme syllabus and the PG handbook w.e.f. 2026-27. When course data or rules change, also update `llms-full.txt`, which repeats them in plain text for AI tools.
 
 ## Contributing
 
-Contributions are welcome!
+Contributions are welcome! Please read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [Code of Conduct](.github/CODE_OF_CONDUCT.md) first. To report a wrong course, credit or mark, use the **Course data error** issue template; for security problems use [SECURITY.md](.github/SECURITY.md) instead of a public issue.
 
 1. Fork the repository.
 2. Create a new branch: `git switch -c feature-new-feature`
@@ -484,6 +563,7 @@ Please follow consistent coding styles and include clear commit messages. Edit t
 - Live site: <https://rvce-mca-grade-calc.web.app/>
 - GitHub repository: <https://github.com/Rajlohith/rvce-mca-grade-calculator>
 - Email: <brlohithraj.mca25@rvce.edu.in>
+- Security reports: see [SECURITY.md](.github/SECURITY.md) (private reporting)
 - Official RVCE scheme and syllabus: <https://rvce.edu.in/academics_and_examinations/rvce_scheme_syllabus>
 - Official RVCE PG Handbook: <https://rvce.edu.in/handbook>
 
