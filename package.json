@@ -10,7 +10,7 @@
   },
   "author": "B R Lohith Raj <brlohithraj.mca25@rvce.edu.in>",
   "devDependencies": {
-    "terser": "^5.51.2"
+    "terser": "^5.51.4"
   },
   "scripts": {
     "build": "node scripts/build-css.mjs && node scripts/build-js.mjs"
